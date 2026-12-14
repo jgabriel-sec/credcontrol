@@ -657,8 +657,8 @@ app.patch('/api/contratos/:id/revisar-taxa', autenticarToken, async (req, res) =
     const id = parseInt(req.params.id);
     const novaTaxa = parseFloat(req.body.novaTaxa);
 
-    if (isNaN(novaTaxa) || novaTaxa < 0 || novaTaxa > 100) {
-        return res.status(400).json({ erro: 'Informe uma taxa válida entre 0% e 100%.' });
+    if (isNaN(novaTaxa) || novaTaxa < 0 || novaTaxa > 300) {
+        return res.status(400).json({ erro: 'Informe uma taxa válida entre 0% e 300%.' });
     }
 
     try {
