@@ -396,12 +396,12 @@ function converterMoedaParaNumero(textoMoeda) {
 }
 
 function mascararCPF(cpfLimpo) {
-    if (!cpfLimpo || cpfLimpo.length !== 11) return '***.***.***.**';
+    if (!cpfLimpo || cpfLimpo.length !== 11) return 'Não informado';
     return `***.${cpfLimpo.substring(3, 6)}.${cpfLimpo.substring(6, 9)}.**`;
 }
 
 function formatarTelefone(tel) {
-    if (!tel) return '';
+    if (!tel) return 'Não informado';
     const apenasDigitos = String(tel).replace(/\D/g, '');
     const semPais = (apenasDigitos.startsWith('55') && apenasDigitos.length >= 12)
         ? apenasDigitos.slice(2)
@@ -810,8 +810,14 @@ formCliente.addEventListener('submit', async (evento) => {
     const cidade = inputClienteCidade.value.trim();
     const uf = inputClienteUf.value.trim().toUpperCase();
 
-    if (cpf.length !== 11) {
-        alert('O CPF deve conter exatamente 11 dígitos (000.000.000.00).');
+    if (nome.length < 2) {
+        alert('Informe pelo menos o nome do cliente.');
+        document.getElementById('cliente-nome').focus();
+        return;
+    }
+
+    if (cpf.length > 0 && cpf.length !== 11) {
+        alert('Se preencher o CPF, ele deve conter exatamente 11 dígitos.');
         inputClienteCpf.focus();
         return;
     }
@@ -820,15 +826,9 @@ formCliente.addEventListener('submit', async (evento) => {
         whatsapp = whatsapp.slice(2);
     }
 
-    if (whatsapp.length < 10 || whatsapp.length > 11) {
-        alert('O WhatsApp deve seguir o padrão completo +55(DDD)900000000.');
+    if (whatsapp.length > 0 && (whatsapp.length < 10 || whatsapp.length > 11)) {
+        alert('Se preencher o WhatsApp, use o padrão completo +55(DDD)900000000.');
         inputClienteWhatsapp.focus();
-        return;
-    }
-
-    if (cep.length !== 8 || !rua || !numero || !bairro || !cidade || uf.length !== 2) {
-        alert('Preencha o endereço completo (CEP com 8 dígitos, Rua, Número, Bairro, Cidade e UF).');
-        inputClienteCep.focus();
         return;
     }
 
@@ -844,6 +844,7 @@ formCliente.addEventListener('submit', async (evento) => {
         alert(erro.message);
     }
 });
+
 
 // ==========================================
 // 4. MÓDULO DE PLANOS E TAXAS (COM EDIÇÃO)

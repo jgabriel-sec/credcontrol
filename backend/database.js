@@ -45,6 +45,14 @@ async function inicializarBanco() {
         `);
 
         await client.query(`
+            ALTER TABLE clientes ALTER COLUMN cpf DROP NOT NULL
+        `);
+
+        await client.query(`
+            ALTER TABLE clientes ALTER COLUMN whatsapp DROP NOT NULL
+        `);
+
+        await client.query(`
             CREATE TABLE IF NOT EXISTS planos (
                 id SERIAL PRIMARY KEY,
                 nome TEXT NOT NULL,

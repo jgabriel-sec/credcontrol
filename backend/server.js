@@ -313,8 +313,13 @@ app.post('/api/clientes', autenticarToken, async (req, res) => {
     const { nome, cpf, whatsapp, cep, rua, numero, complemento, bairro, cidade, uf } = req.body;
 
     const nomeLimpo = String(nome || '').trim();
-    const cpfLimpo = String(cpf || '').replace(/\D/g, '');
+    const cpfDigitos = String(cpf || '').replace(/\D/g, '');
+    const cpfFinal = cpfDigitos.length > 0 ? cpfDigitos : null; // NULL permite vários clientes sem CPF
+
     let whatsappLimpo = String(whatsapp || '').replace(/\D/g, '');
+    if (whatsappLimpo.startsWith('55') && (whatsappLimpo.length === 12 || whatsappLimpo.length === 13)) {
+        whatsappLimpo = whatsappLimpo.slice(2);
+    }
 
     const cepLimpo = String(cep || '').replace(/\D/g, '').slice(0, 8);
     const ruaLimpa = String(rua || '').trim().slice(0, 120);
@@ -324,21 +329,16 @@ app.post('/api/clientes', autenticarToken, async (req, res) => {
     const cidadeLimpa = String(cidade || '').trim().slice(0, 80);
     const ufLimpa = String(uf || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
 
-    if (whatsappLimpo.startsWith('55') && (whatsappLimpo.length === 12 || whatsappLimpo.length === 13)) {
-        whatsappLimpo = whatsappLimpo.slice(2);
+    if (nomeLimpo.length < 2) {
+        return res.status(400).json({ erro: 'Informe pelo menos o nome do cliente.' });
     }
 
-    if (!/^[A-Za-zÀ-ÖØ-öø-ÿ\s]{3,}$/.test(nomeLimpo)) {
-        return res.status(400).json({ erro: 'Nome inválido no servidor.' });
+    if (cpfFinal && (cpfFinal.length !== 11 || /^(\d)\1+$/.test(cpfFinal))) {
+        return res.status(400).json({ erro: 'CPF inválido. Se preencher, informe os 11 dígitos válidos.' });
     }
-    if (cpfLimpo.length !== 11 || /^(\d)\1+$/.test(cpfLimpo)) {
-        return res.status(400).json({ erro: 'CPF inválido. Deve conter exatamente 11 dígitos válidos.' });
-    }
-    if (whatsappLimpo.length < 10 || whatsappLimpo.length > 11) {
-        return res.status(400).json({ erro: 'WhatsApp inválido. Use o padrão +55(DDD)900000000.' });
-    }
-    if (cepLimpo.length !== 8 || ruaLimpa.length < 2 || numeroLimpo.length < 1 || bairroLimpo.length < 2 || cidadeLimpa.length < 2 || ufLimpa.length !== 2) {
-        return res.status(400).json({ erro: 'Preencha todos os campos obrigatórios do endereço (CEP, Rua, Número, Bairro, Cidade e UF).' });
+
+    if (whatsappLimpo.length > 0 && (whatsappLimpo.length < 10 || whatsappLimpo.length > 11)) {
+        return res.status(400).json({ erro: 'WhatsApp inválido. Se preencher, use o padrão +55(DDD)900000000.' });
     }
 
     try {
@@ -346,7 +346,7 @@ app.post('/api/clientes', autenticarToken, async (req, res) => {
             `INSERT INTO clientes (nome, cpf, whatsapp, cep, rua, numero, complemento, bairro, cidade, uf)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
              RETURNING *`,
-            [nomeLimpo, cpfLimpo, whatsappLimpo, cepLimpo, ruaLimpa, numeroLimpo, complementoLimpo, bairroLimpo, cidadeLimpa, ufLimpa]
+            [nomeLimpo, cpfFinal, whatsappLimpo, cepLimpo, ruaLimpa, numeroLimpo, complementoLimpo, bairroLimpo, cidadeLimpa, ufLimpa]
         );
         res.status(201).json(result.rows[0]);
     } catch (err) {
@@ -356,6 +356,7 @@ app.post('/api/clientes', autenticarToken, async (req, res) => {
         res.status(500).json({ erro: 'Erro ao cadastrar cliente.' });
     }
 });
+
 
 app.delete('/api/clientes/:id', autenticarToken, async (req, res) => {
     const id = parseInt(req.params.id);
